@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.Python
+
+# Config with API keys
+config.json
+
+# Environment variables
+.env
+.env.*
+
+# Database
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/monitor.pid
+
+# Reports (contain system paths and personal info)
+reports/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Claude Code
+.claude/
