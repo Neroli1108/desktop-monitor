@@ -331,12 +331,13 @@ class MonitorApp:
     REFRESH_MS = 2000  # 2 second refresh cycle
 
     def __init__(self):
-        # DPI awareness on Windows
-        try:
-            import ctypes
-            ctypes.windll.shcore.SetProcessDpiAwareness(1)
-        except Exception:
-            pass
+        # DPI awareness (Windows only)
+        if sys.platform == "win32":
+            try:
+                import ctypes
+                ctypes.windll.shcore.SetProcessDpiAwareness(1)
+            except Exception:
+                pass
 
         self.root = tk.Tk()
         self.root.title("Desktop Monitor")
@@ -1794,11 +1795,13 @@ class MonitorApp:
             return
         script = str(Path(__file__).parent.parent / "monitor.py")
         try:
-            subprocess.Popen(
-                [sys.executable, script, "start"],
-                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS,
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            )
+            popen_kwargs = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if sys.platform == "win32":
+                popen_kwargs["creationflags"] = (
+                    subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS)
+            else:
+                popen_kwargs["start_new_session"] = True
+            subprocess.Popen([sys.executable, script, "start"], **popen_kwargs)
             self._status_label.config(text="STARTING...", fg=COLORS["yellow"])
         except Exception as e:
             messagebox.showerror("Error", f"Failed to start monitor:\n{e}")
@@ -1838,7 +1841,7 @@ class MonitorApp:
                     html = [s for s in saved if s.endswith('.html')]
                     if html:
                         try:
-                            os.startfile(html[0])
+                            self._open_file(html[0])
                         except Exception:
                             pass
 
@@ -1869,7 +1872,7 @@ class MonitorApp:
                     html = [s for s in saved if s.endswith('.html')]
                     if html:
                         try:
-                            os.startfile(html[0])
+                            self._open_file(html[0])
                         except Exception:
                             pass
 
@@ -1892,7 +1895,7 @@ class MonitorApp:
         filepath = os.path.join(self.config.get("reports_dir"), filename)
         if os.path.exists(filepath):
             try:
-                os.startfile(filepath)
+                self._open_file(filepath)
             except Exception as e:
                 messagebox.showerror("Error", f"Cannot open file:\n{e}")
 
@@ -1916,6 +1919,16 @@ class MonitorApp:
             self._settings_status.config(text=f"Error: {e}", fg=COLORS["red"])
 
     # ─── Helpers ─────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _open_file(filepath):
+        """Open a file with the OS default application (cross-platform)."""
+        if sys.platform == "win32":
+            os.startfile(filepath)
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", filepath])
+        else:
+            subprocess.Popen(["xdg-open", filepath])
 
     @staticmethod
     def _fmt_rate(bytes_per_sec):

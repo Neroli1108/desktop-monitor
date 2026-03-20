@@ -1,9 +1,9 @@
 # Desktop Performance Monitor & Analyzer
 
-A lightweight, background-running Windows system monitor that continuously tracks desktop performance, detects resource anomalies, identifies root causes, and generates human-readable analysis reports. Designed to help you understand why your Windows system becomes sluggish or freezes.
+A lightweight, background-running system monitor that continuously tracks desktop performance, detects resource anomalies, identifies root causes, and generates human-readable analysis reports. Designed to help you understand why your system becomes sluggish or freezes.
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue)
-![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078d6)
+![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-0078d6)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 ## Features
@@ -12,7 +12,7 @@ A lightweight, background-running Windows system monitor that continuously track
 - Continuous sampling of system and per-process metrics every 30s (normal) or 10s (spike mode)
 - Adaptive interval switching when CPU > 80% or RAM > 85%
 - 40+ metrics captured: CPU, RAM, disk I/O, network, threads, page faults, etc.
-- User idle detection via Win32 API
+- User idle detection (Win32 API on Windows, IOKit on macOS)
 - Hardware detection, power event logging, and scheduled task tracking
 
 ### Alert Detection
@@ -62,8 +62,9 @@ pip install -r requirements.txt
 
 ### Requirements
 - Python 3.10+
-- Windows 10/11
-- Dependencies: `psutil`, `plotly`, `wmi`, `pywin32`
+- Windows 10/11 or macOS 12+
+- Dependencies: `psutil`, `plotly`
+- Windows-only: `wmi`, `pywin32` (for WMI counters and advanced features)
 
 ## Usage
 

@@ -40,12 +40,16 @@ def cmd_start(args, config):
     if args.background:
         # Launch as a detached background process
         script_path = os.path.abspath(__file__)
-        proc = subprocess.Popen(
-            [sys.executable, script_path, "start", "--verbose" if args.verbose else ""],
-            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        cmd = [sys.executable, script_path, "start"]
+        if args.verbose:
+            cmd.append("--verbose")
+        popen_kwargs = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if sys.platform == "win32":
+            popen_kwargs["creationflags"] = (
+                subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS)
+        else:
+            popen_kwargs["start_new_session"] = True
+        proc = subprocess.Popen(cmd, **popen_kwargs)
         print(f"Monitor started in background (PID: {proc.pid})")
         print(f"  Database: {config.db_path}")
         print(f"  Interval: {config.snapshot_interval}s (normal), {config.spike_interval}s (spike)")

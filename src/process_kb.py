@@ -1,9 +1,10 @@
 """
-Process Knowledge Base — explains what common Windows processes do,
+Process Knowledge Base — explains what common Windows and macOS processes do,
 whether they're safe to kill, and why they might spike.
 """
 
 import subprocess
+import sys
 import os
 
 # Reliability ratings
@@ -429,6 +430,275 @@ KNOWN_PROCESSES = {
         "safe_to_kill": True,
         "spike_reasons": ["Music streaming", "Offline download sync", "Chromium embedded browser"],
     },
+
+    # =========================================================================
+    # macOS Core Processes
+    # =========================================================================
+    "kernel_task": {
+        "description": "macOS kernel process. Manages core OS operations, thermal management, and hardware abstraction.",
+        "category": "macOS Core",
+        "reliability": ESSENTIAL,
+        "safe_to_kill": False,
+        "spike_reasons": [
+            "Thermal throttling management (CPU is overheating)",
+            "Heavy I/O operations mediated by the kernel",
+            "Memory compression and virtual memory management",
+        ],
+    },
+    "launchd": {
+        "description": "macOS init system (PID 1). Starts and manages all system services, daemons, and agents.",
+        "category": "macOS Core",
+        "reliability": ESSENTIAL,
+        "safe_to_kill": False,
+        "spike_reasons": ["Many services starting simultaneously", "System boot"],
+    },
+    "windowserver": {
+        "description": "macOS window compositor. Renders all screen content, manages displays, and handles input events.",
+        "category": "macOS Display",
+        "reliability": ESSENTIAL,
+        "safe_to_kill": False,
+        "spike_reasons": [
+            "Multiple monitors or high-resolution displays",
+            "GPU-intensive desktop effects and animations",
+            "Many windows open simultaneously",
+        ],
+    },
+    "finder": {
+        "description": "macOS file manager. Manages the desktop, file browser, and Dock integration.",
+        "category": "macOS Shell",
+        "reliability": ESSENTIAL,
+        "safe_to_kill": False,
+        "spike_reasons": [
+            "Generating thumbnails/previews for large folders",
+            "Spotlight metadata queries",
+            "Network share browsing",
+        ],
+    },
+    "dock": {
+        "description": "macOS Dock. Manages the application dock, Mission Control, and Spaces.",
+        "category": "macOS Shell",
+        "reliability": ESSENTIAL,
+        "safe_to_kill": False,
+        "spike_reasons": ["Mission Control animations", "Many running apps"],
+    },
+    "loginwindow": {
+        "description": "macOS login window manager. Handles login, logout, fast user switching, and screen lock.",
+        "category": "macOS Core",
+        "reliability": ESSENTIAL,
+        "safe_to_kill": False,
+        "spike_reasons": ["Login/logout processing", "Screen lock activation"],
+    },
+    "mds": {
+        "description": "Metadata Server. Core Spotlight indexing daemon that manages the search index.",
+        "category": "macOS Search",
+        "reliability": RECOMMENDED,
+        "safe_to_kill": False,
+        "spike_reasons": [
+            "Rebuilding Spotlight index (heavy disk I/O)",
+            "Indexing new files after bulk copy",
+            "Initial index build after OS update",
+        ],
+    },
+    "mds_stores": {
+        "description": "Spotlight index store manager. Reads file contents and metadata for Spotlight search.",
+        "category": "macOS Search",
+        "reliability": RECOMMENDED,
+        "safe_to_kill": True,
+        "spike_reasons": ["Active file content indexing", "Processing complex file types"],
+    },
+    "mdworker": {
+        "description": "Spotlight index worker. Parses file contents for the Spotlight search index.",
+        "category": "macOS Search",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Parsing documents for indexing", "Large file batch processing"],
+    },
+    "mdworker_shared": {
+        "description": "Shared Spotlight index worker. Processes files for search indexing.",
+        "category": "macOS Search",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Indexing new/changed files"],
+    },
+    "coreaudiod": {
+        "description": "macOS Core Audio daemon. Manages all audio input/output and audio routing.",
+        "category": "macOS Audio",
+        "reliability": ESSENTIAL,
+        "safe_to_kill": False,
+        "spike_reasons": ["Multiple audio streams", "Audio device switching"],
+    },
+    "softwareupdated": {
+        "description": "macOS Software Update daemon. Checks for and downloads system updates.",
+        "category": "macOS Update",
+        "reliability": RECOMMENDED,
+        "safe_to_kill": True,
+        "spike_reasons": ["Downloading updates", "Checking for updates", "Preparing update installation"],
+    },
+    "installd": {
+        "description": "macOS package installer daemon. Handles app installations and updates.",
+        "category": "macOS Update",
+        "reliability": RECOMMENDED,
+        "safe_to_kill": False,
+        "spike_reasons": ["Installing apps or updates"],
+    },
+    "xpcproxy": {
+        "description": "XPC Services proxy. Launches and manages XPC helper services for sandboxed apps.",
+        "category": "macOS Core",
+        "reliability": ESSENTIAL,
+        "safe_to_kill": False,
+        "spike_reasons": ["Many services launching simultaneously"],
+    },
+    "cfprefsd": {
+        "description": "macOS preferences daemon. Manages application and system preference storage.",
+        "category": "macOS Core",
+        "reliability": ESSENTIAL,
+        "safe_to_kill": False,
+        "spike_reasons": ["Heavy preference file reads/writes"],
+    },
+    "nsurlsessiond": {
+        "description": "macOS URL session daemon. Handles background network downloads and uploads for apps.",
+        "category": "macOS Network",
+        "reliability": RECOMMENDED,
+        "safe_to_kill": True,
+        "spike_reasons": ["Background app downloads", "iCloud sync", "App update downloads"],
+    },
+    "cloudd": {
+        "description": "iCloud sync daemon. Manages iCloud Drive file synchronization.",
+        "category": "Cloud Sync",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Bulk file sync", "Photo library sync", "Initial iCloud setup"],
+    },
+    "bird": {
+        "description": "iCloud Documents daemon. Handles iCloud document synchronization.",
+        "category": "Cloud Sync",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Document sync", "Large file uploads"],
+    },
+    "xprotectservice": {
+        "description": "macOS XProtect malware scanner. Built-in antimalware protection.",
+        "category": "Security",
+        "reliability": RECOMMENDED,
+        "safe_to_kill": False,
+        "spike_reasons": ["Scanning downloaded files", "Background malware definition updates"],
+    },
+    "amfid": {
+        "description": "Apple Mobile File Integrity daemon. Validates code signatures and entitlements.",
+        "category": "Security",
+        "reliability": ESSENTIAL,
+        "safe_to_kill": False,
+        "spike_reasons": ["Verifying app signatures on launch"],
+    },
+    "distnoted": {
+        "description": "Distributed notification daemon. Routes inter-process notifications.",
+        "category": "macOS Core",
+        "reliability": ESSENTIAL,
+        "safe_to_kill": False,
+        "spike_reasons": ["Heavy notification traffic between apps"],
+    },
+    "logd": {
+        "description": "macOS unified logging daemon. Manages the system log infrastructure.",
+        "category": "macOS Core",
+        "reliability": ESSENTIAL,
+        "safe_to_kill": False,
+        "spike_reasons": ["High log volume from apps or system events"],
+    },
+    "backupd": {
+        "description": "Time Machine backup daemon. Manages automatic backups to Time Machine volumes.",
+        "category": "Maintenance",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": [
+            "Running a backup (heavy disk I/O)",
+            "Initial backup of large volume",
+            "Comparing file changes since last backup",
+        ],
+    },
+    "photolibraryd": {
+        "description": "Photos library daemon. Manages the Photos library, face detection, and sync.",
+        "category": "macOS Apps",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Face/scene analysis on new photos", "iCloud Photo Library sync"],
+    },
+    "Google Chrome Helper": {
+        "description": "Chrome renderer/plugin process. Runs tab content, extensions, and plugins.",
+        "category": "Browser",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["JavaScript-heavy pages", "Extensions", "Media playback"],
+    },
+    "Safari": {
+        "description": "Apple Safari web browser. Uses WebKit engine with per-tab process isolation.",
+        "category": "Browser",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Active web content", "Extensions", "Tab memory accumulation"],
+    },
+    "com.apple.WebKit.WebContent": {
+        "description": "Safari/WebKit content process. Renders web page content in a sandboxed process.",
+        "category": "Browser",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["JavaScript execution", "Media playback", "Complex page rendering"],
+    },
+    "Spotify": {
+        "description": "Spotify music streaming client.",
+        "category": "Media",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Music streaming", "Offline download sync"],
+    },
+    "Slack": {
+        "description": "Slack messaging app (Electron-based). Workplace communication tool.",
+        "category": "Communication",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Electron overhead", "Message sync", "Media processing"],
+    },
+    "Discord": {
+        "description": "Discord voice/text chat app (Electron-based).",
+        "category": "Communication",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Voice processing", "Overlay rendering", "Electron memory usage"],
+    },
+    "Steam Helper": {
+        "description": "Steam helper process (Chromium-based). Powers Steam UI and overlay.",
+        "category": "Gaming",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Steam store rendering", "Game overlay"],
+    },
+    "Python": {
+        "description": "Python interpreter. Runs Python scripts and applications.",
+        "category": "Development",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Script execution", "Data processing", "Package builds"],
+    },
+    "node": {
+        "description": "Node.js runtime. Executes JavaScript outside the browser.",
+        "category": "Development",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Build processes", "Dev servers", "Package installation"],
+    },
+    "Electron": {
+        "description": "Electron framework process. Used by VS Code, Slack, Discord, and many desktop apps.",
+        "category": "Development",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Chromium rendering", "Extensions", "Background processing"],
+    },
+    "Code Helper": {
+        "description": "Visual Studio Code helper process. Runs extensions and language servers.",
+        "category": "Development",
+        "reliability": OPTIONAL,
+        "safe_to_kill": True,
+        "spike_reasons": ["Extensions", "File watching", "Search indexing"],
+    },
 }
 
 
@@ -441,30 +711,50 @@ def lookup_process(name: str) -> dict:
 
 
 def check_exe_signature(exe_path: str) -> dict:
-    """Check if an executable is digitally signed (Windows only)."""
+    """Check if an executable is digitally signed."""
     result = {"signed": False, "publisher": "Unknown", "verified": False}
     if not exe_path or not os.path.exists(exe_path):
         return result
-    try:
-        ps_cmd = f"""
-        $sig = Get-AuthenticodeSignature '{exe_path}'
-        @{{
-            Status = $sig.Status.ToString()
-            Publisher = if ($sig.SignerCertificate) {{ $sig.SignerCertificate.Subject }} else {{ 'Unknown' }}
-        }} | ConvertTo-Json
-        """
-        proc = subprocess.run(
-            ["powershell", "-NoProfile", "-Command", ps_cmd],
-            capture_output=True, text=True, timeout=10
-        )
-        if proc.returncode == 0 and proc.stdout.strip():
-            import json
-            data = json.loads(proc.stdout.strip())
-            result["signed"] = data.get("Status") == "Valid"
-            result["verified"] = data.get("Status") == "Valid"
-            result["publisher"] = data.get("Publisher", "Unknown")
-    except Exception:
-        pass
+
+    if sys.platform == "win32":
+        try:
+            creation_flags = {"creationflags": subprocess.CREATE_NO_WINDOW}
+            ps_cmd = f"""
+            $sig = Get-AuthenticodeSignature '{exe_path}'
+            @{{
+                Status = $sig.Status.ToString()
+                Publisher = if ($sig.SignerCertificate) {{ $sig.SignerCertificate.Subject }} else {{ 'Unknown' }}
+            }} | ConvertTo-Json
+            """
+            proc = subprocess.run(
+                ["powershell", "-NoProfile", "-Command", ps_cmd],
+                capture_output=True, text=True, timeout=10,
+                **creation_flags,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                import json
+                data = json.loads(proc.stdout.strip())
+                result["signed"] = data.get("Status") == "Valid"
+                result["verified"] = data.get("Status") == "Valid"
+                result["publisher"] = data.get("Publisher", "Unknown")
+        except Exception:
+            pass
+    elif sys.platform == "darwin":
+        try:
+            proc = subprocess.run(
+                ["codesign", "-dv", "--verbose=2", exe_path],
+                capture_output=True, text=True, timeout=10)
+            output = proc.stderr  # codesign outputs to stderr
+            if "valid on disk" in output or "Authority=" in output:
+                result["signed"] = True
+                result["verified"] = True
+                for line in output.splitlines():
+                    if line.startswith("Authority="):
+                        result["publisher"] = line.split("=", 1)[1]
+                        break
+        except Exception:
+            pass
+
     return result
 
 
